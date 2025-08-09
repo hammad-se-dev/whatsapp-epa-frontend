@@ -14,15 +14,41 @@ export default function PaymentPage() {
   const cardElementRef = useRef(null);
 
   useEffect(() => {
-    (async () => {
+    const initializeStripeAndPayment = async () => {
       try {
+        // Get URL parameters first
+        const params = new URLSearchParams(window.location.search);
+        const clientSecretFromUrl = params.get("pi");
+
+        if (!clientSecretFromUrl) {
+          setError("Invalid payment link. Please try again from WhatsApp.");
+          return;
+        }
+
+        setClientSecret(clientSecretFromUrl);
+        console.log("Client secret from URL:", clientSecretFromUrl);
+
         // Fetch Stripe public key from backend
         const response = await fetch("/api/stripe/public-key");
-        const { publishableKey } = await response.json();
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log(
+          "Stripe public key received:",
+          data.publishableKey?.substring(0, 20) + "..."
+        );
 
         // Initialize Stripe with the fetched key
-        stripePromise = loadStripe(publishableKey);
+        stripePromise = loadStripe(data.publishableKey);
         const stripeInstance = await stripePromise;
+
+        if (!stripeInstance) {
+          throw new Error("Failed to initialize Stripe");
+        }
+
         const elementsInstance = stripeInstance.elements();
         setStripe(stripeInstance);
         setElements(elementsInstance);
@@ -41,20 +67,19 @@ export default function PaymentPage() {
             },
           },
         });
+
         card.mount("#card-element");
         card.on("change", ({ error }) => setError(error ? error.message : ""));
         cardElementRef.current = card;
+
+        console.log("Stripe initialized successfully");
       } catch (error) {
         console.error("Error loading Stripe:", error);
-        setError("Failed to load payment system. Please try again.");
+        setError(`Failed to load payment system: ${error.message}`);
       }
-    })();
+    };
 
-    const params = new URLSearchParams(window.location.search);
-    const clientSecretFromUrl = params.get("pi");
-    if (!clientSecretFromUrl)
-      setError("Invalid payment link. Please try again from WhatsApp.");
-    setClientSecret(clientSecretFromUrl);
+    initializeStripeAndPayment();
   }, []);
 
   const handleSubmit = async (e) => {
@@ -63,27 +88,48 @@ export default function PaymentPage() {
     setError("");
     setSuccess("");
 
-    const { error, paymentIntent } = await stripe.confirmCardPayment(
-      clientSecret,
-      {
-        payment_method: {
-          card: cardElementRef.current,
-        },
+    if (!stripe || !clientSecret) {
+      setError("Payment system not ready. Please try again.");
+      setLoading(false);
+      return;
+    }
+
+    console.log("Processing payment with client secret:", clientSecret);
+
+    try {
+      const { error, paymentIntent } = await stripe.confirmCardPayment(
+        clientSecret,
+        {
+          payment_method: {
+            card: cardElementRef.current,
+          },
+        }
+      );
+
+      setLoading(false);
+
+      if (error) {
+        console.error("Payment error:", error);
+        setError(error.message);
+      } else {
+        console.log("Payment successful:", paymentIntent);
+
+        const params = new URLSearchParams(window.location.search);
+        const type = params.get("type");
+        const amount = params.get("amount");
+
+        const isJobPosting = type === "job_posting" || amount === "2000";
+        const successMessage = isJobPosting
+          ? "Payment successful! ✅ Your job posting has been submitted for review. Return to WhatsApp for confirmation."
+          : "Payment successful! ✅ Your job application has been submitted. Return to WhatsApp for confirmation.";
+
+        setSuccess(successMessage);
+        setTimeout(() => goBackToWhatsApp(), 3000);
       }
-    );
-
-    setLoading(false);
-
-    if (error) {
-      setError(error.message);
-    } else {
-      const isJobPosting = type === "job_posting" || amount === "2000";
-      const successMessage = isJobPosting
-        ? "Payment successful! ✅ Your job posting has been submitted for review. Return to WhatsApp for confirmation."
-        : "Payment successful! ✅ Your job application has been submitted. Return to WhatsApp for confirmation.";
-
-      setSuccess(successMessage);
-      setTimeout(() => goBackToWhatsApp(), 3000);
+    } catch (err) {
+      console.error("Payment processing error:", err);
+      setError("Payment processing failed. Please try again.");
+      setLoading(false);
     }
   };
 
@@ -118,6 +164,29 @@ export default function PaymentPage() {
         <div style={styles.detailsBox}>
           <div style={styles.amount}>{paymentAmount}</div>
           <div style={styles.description}>{paymentDescription}</div>
+
+          {/* Debug information - remove in production */}
+          {window.location.hostname === "localhost" && (
+            <div
+              style={{
+                marginTop: 16,
+                padding: 8,
+                background: "#f0f0f0",
+                borderRadius: 4,
+                fontSize: 12,
+              }}
+            >
+              <strong>Debug Info:</strong>
+              <br />
+              Client Secret: {clientSecret ? "✅ Loaded" : "❌ Missing"}
+              <br />
+              Stripe: {stripe ? "✅ Ready" : "❌ Not Ready"}
+              <br />
+              Type: {type}
+              <br />
+              Amount: {amount}
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit}>

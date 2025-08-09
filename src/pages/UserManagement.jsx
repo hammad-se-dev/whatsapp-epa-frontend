@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { usersApi } from "../services/api";
 
 export default function UserManagement() {
   const [users, setUsers] = useState([]);
@@ -7,6 +8,7 @@ export default function UserManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     fetchUsers();
@@ -14,82 +16,82 @@ export default function UserManagement() {
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch("/api/admin/users");
-      if (response.ok) {
-        const data = await response.json();
-        setUsers(data);
-      } else {
-        // Mock data for development
-        setUsers([
-          {
-            id: 1,
-            phoneNumber: "+1234567890",
-            role: "employee",
-            name: "John Doe",
-            lastActive: "2024-01-15T14:30:00Z",
-            totalInteractions: 15,
-            applicationsSubmitted: 3,
-            paymentsTotal: 15,
-            currentState: "browsing_jobs",
-            joinedAt: "2024-01-10T09:00:00Z",
-            preferredCategory: "Technology",
-          },
-          {
-            id: 2,
-            phoneNumber: "+1987654321",
-            role: "employer",
-            name: "Jane Smith",
-            lastActive: "2024-01-15T16:20:00Z",
-            totalInteractions: 8,
-            jobsPosted: 2,
-            paymentsTotal: 40,
-            currentState: "idle",
-            joinedAt: "2024-01-12T11:15:00Z",
-            company: "TechCorp Inc.",
-          },
-          {
-            id: 3,
-            phoneNumber: "+1122334455",
-            role: "employee",
-            name: "Mike Johnson",
-            lastActive: "2024-01-14T10:45:00Z",
-            totalInteractions: 12,
-            applicationsSubmitted: 2,
-            paymentsTotal: 10,
-            currentState: "viewing_job_details",
-            joinedAt: "2024-01-08T14:20:00Z",
-            preferredCategory: "Healthcare",
-          },
-          {
-            id: 4,
-            phoneNumber: "+1555666777",
-            role: "employer",
-            name: "Sarah Wilson",
-            lastActive: "2024-01-13T09:30:00Z",
-            totalInteractions: 6,
-            jobsPosted: 1,
-            paymentsTotal: 20,
-            currentState: "posting_job",
-            joinedAt: "2024-01-11T16:45:00Z",
-            company: "Design Studio",
-          },
-          {
-            id: 5,
-            phoneNumber: "+1999888777",
-            role: "employee",
-            name: "Alex Brown",
-            lastActive: "2024-01-12T18:15:00Z",
-            totalInteractions: 20,
-            applicationsSubmitted: 5,
-            paymentsTotal: 25,
-            currentState: "idle",
-            joinedAt: "2024-01-05T10:30:00Z",
-            preferredCategory: "Finance",
-          },
-        ]);
-      }
+      setLoading(true);
+      setError(null);
+      const data = await usersApi.getUsers();
+      setUsers(data.users || data || []);
     } catch (error) {
       console.error("Error fetching users:", error);
+      setError("Failed to load users");
+
+      // Mock data fallback for development
+      setUsers([
+        {
+          id: 1,
+          phoneNumber: "+1234567890",
+          role: "employee",
+          name: "John Doe",
+          lastActive: "2024-01-15T14:30:00Z",
+          totalInteractions: 15,
+          applicationsSubmitted: 3,
+          paymentsTotal: 15,
+          currentState: "browsing_jobs",
+          joinedAt: "2024-01-10T09:00:00Z",
+          preferredCategory: "Technology",
+        },
+        {
+          id: 2,
+          phoneNumber: "+1987654321",
+          role: "employer",
+          name: "Jane Smith",
+          lastActive: "2024-01-15T16:20:00Z",
+          totalInteractions: 8,
+          jobsPosted: 2,
+          paymentsTotal: 40,
+          currentState: "idle",
+          joinedAt: "2024-01-12T11:15:00Z",
+          company: "TechCorp Inc.",
+        },
+        {
+          id: 3,
+          phoneNumber: "+1122334455",
+          role: "employee",
+          name: "Mike Johnson",
+          lastActive: "2024-01-14T10:45:00Z",
+          totalInteractions: 12,
+          applicationsSubmitted: 2,
+          paymentsTotal: 10,
+          currentState: "viewing_job_details",
+          joinedAt: "2024-01-08T14:20:00Z",
+          preferredCategory: "Healthcare",
+        },
+        {
+          id: 4,
+          phoneNumber: "+1555666777",
+          role: "employer",
+          name: "Sarah Wilson",
+          lastActive: "2024-01-13T09:30:00Z",
+          totalInteractions: 6,
+          jobsPosted: 1,
+          paymentsTotal: 20,
+          currentState: "posting_job",
+          joinedAt: "2024-01-11T16:45:00Z",
+          company: "Design Studio",
+        },
+        {
+          id: 5,
+          phoneNumber: "+1999888777",
+          role: "employee",
+          name: "Alex Brown",
+          lastActive: "2024-01-12T18:15:00Z",
+          totalInteractions: 20,
+          applicationsSubmitted: 5,
+          paymentsTotal: 25,
+          currentState: "idle",
+          joinedAt: "2024-01-05T10:30:00Z",
+          preferredCategory: "Finance",
+        },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -98,9 +100,11 @@ export default function UserManagement() {
   const filteredUsers = users.filter((user) => {
     const matchesFilter = filter === "all" || user.role === filter.slice(0, -1); // Remove 's' from 'employees'/'employers'
     const matchesSearch =
-      user.phoneNumber.includes(searchTerm) ||
+      (user.whatsappNumber || user.phoneNumber || "").includes(searchTerm) ||
       (user.name &&
         user.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (user.companyName &&
+        user.companyName.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (user.company &&
         user.company.toLowerCase().includes(searchTerm.toLowerCase()));
     return matchesFilter && matchesSearch;
@@ -184,10 +188,34 @@ export default function UserManagement() {
     <div>
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Monitor and manage all WhatsApp users interacting with your bot
-        </p>
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">
+              User Management
+            </h1>
+            <p className="mt-1 text-sm text-gray-600">
+              Monitor and manage all WhatsApp users interacting with your bot
+            </p>
+          </div>
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  <span className="text-red-400">⚠️</span>
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm text-red-800">{error}</p>
+                  <button
+                    onClick={fetchUsers}
+                    className="mt-2 text-sm text-red-600 hover:text-red-500 underline"
+                  >
+                    Reload users
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Filters and Search */}
@@ -255,9 +283,13 @@ export default function UserManagement() {
                       {getRoleBadge(user.role)}
                       {getStateBadge(user.currentState)}
                     </div>
-                    <p className="text-sm text-gray-600">{user.phoneNumber}</p>
-                    {user.company && (
-                      <p className="text-xs text-gray-500">{user.company}</p>
+                    <p className="text-sm text-gray-600">
+                      {user.whatsappNumber || user.phoneNumber}
+                    </p>
+                    {(user.companyName || user.company) && (
+                      <p className="text-xs text-gray-500">
+                        {user.companyName || user.company}
+                      </p>
                     )}
                     {user.preferredCategory && (
                       <p className="text-xs text-gray-500">
@@ -265,9 +297,16 @@ export default function UserManagement() {
                       </p>
                     )}
                     <div className="flex items-center space-x-4 mt-1 text-xs text-gray-500">
-                      <span>Last active: {getTimeAgo(user.lastActive)}</span>
-                      <span>Joined: {formatDate(user.joinedAt)}</span>
-                      <span>{user.totalInteractions} interactions</span>
+                      <span>
+                        Last active:{" "}
+                        {getTimeAgo(
+                          user.lastActive || user.updatedAt || user.createdAt
+                        )}
+                      </span>
+                      <span>
+                        Joined: {formatDate(user.joinedAt || user.createdAt)}
+                      </span>
+                      <span>{user.totalInteractions || 0} interactions</span>
                     </div>
                   </div>
                 </div>

@@ -23,93 +23,93 @@ export default function JobManagement() {
     } catch (error) {
       console.error("Error fetching jobs:", error);
       setError("Failed to load jobs");
-      
+
       // Mock data fallback for development
       setJobs([
-          {
-            id: 1,
-            title: "Senior Software Engineer",
-            company: "TechCorp Inc.",
-            category: "Technology",
-            salary: "$80,000 - $120,000",
-            location: "Remote",
-            status: "pending_approval",
-            postedBy: "+1234567890",
-            postedAt: "2024-01-15T10:30:00Z",
-            description:
-              "We are looking for an experienced software engineer to join our team...",
-            requirements: [
-              "5+ years experience",
-              "React/Node.js",
-              "Team leadership",
-            ],
-            applications: 12,
-          },
-          {
-            id: 2,
-            title: "Marketing Manager",
-            company: "Growth Solutions",
-            category: "Marketing",
-            salary: "$60,000 - $80,000",
-            location: "New York, NY",
-            status: "approved",
-            postedBy: "+1987654321",
-            postedAt: "2024-01-14T14:20:00Z",
-            description: "Lead our marketing initiatives and drive growth...",
-            requirements: [
-              "3+ years marketing experience",
-              "Digital marketing",
-              "Analytics",
-            ],
-            applications: 28,
-          },
-          {
-            id: 3,
-            title: "Data Analyst",
-            company: "Analytics Pro",
-            category: "Technology",
-            salary: "$55,000 - $70,000",
-            location: "San Francisco, CA",
-            status: "approved",
-            postedBy: "+1122334455",
-            postedAt: "2024-01-13T09:15:00Z",
-            description: "Analyze data to provide business insights...",
-            requirements: ["SQL expertise", "Python/R", "Statistical analysis"],
-            applications: 19,
-          },
-          {
-            id: 4,
-            title: "UX Designer",
-            company: "Design Studio",
-            category: "Design",
-            salary: "$65,000 - $85,000",
-            location: "Austin, TX",
-            status: "pending_approval",
-            postedBy: "+1555666777",
-            postedAt: "2024-01-12T16:45:00Z",
-            description: "Create amazing user experiences for our products...",
-            requirements: ["Figma/Sketch", "User research", "Prototyping"],
-            applications: 7,
-          },
-          {
-            id: 5,
-            title: "Sales Representative",
-            company: "SalesPro LLC",
-            category: "Sales",
-            salary: "$45,000 - $65,000 + Commission",
-            location: "Chicago, IL",
-            status: "rejected",
-            postedBy: "+1999888777",
-            postedAt: "2024-01-11T11:30:00Z",
-            description: "Drive sales and build client relationships...",
-            requirements: [
-              "Sales experience",
-              "CRM systems",
-              "Communication skills",
-            ],
-            applications: 3,
-          },
-        ]);
+        {
+          id: 1,
+          title: "Senior Software Engineer",
+          company: "TechCorp Inc.",
+          category: "Technology",
+          salary: "$80,000 - $120,000",
+          location: "Remote",
+          status: "pending_approval",
+          postedBy: "+1234567890",
+          postedAt: "2024-01-15T10:30:00Z",
+          description:
+            "We are looking for an experienced software engineer to join our team...",
+          requirements: [
+            "5+ years experience",
+            "React/Node.js",
+            "Team leadership",
+          ],
+          applications: 12,
+        },
+        {
+          id: 2,
+          title: "Marketing Manager",
+          company: "Growth Solutions",
+          category: "Marketing",
+          salary: "$60,000 - $80,000",
+          location: "New York, NY",
+          status: "approved",
+          postedBy: "+1987654321",
+          postedAt: "2024-01-14T14:20:00Z",
+          description: "Lead our marketing initiatives and drive growth...",
+          requirements: [
+            "3+ years marketing experience",
+            "Digital marketing",
+            "Analytics",
+          ],
+          applications: 28,
+        },
+        {
+          id: 3,
+          title: "Data Analyst",
+          company: "Analytics Pro",
+          category: "Technology",
+          salary: "$55,000 - $70,000",
+          location: "San Francisco, CA",
+          status: "approved",
+          postedBy: "+1122334455",
+          postedAt: "2024-01-13T09:15:00Z",
+          description: "Analyze data to provide business insights...",
+          requirements: ["SQL expertise", "Python/R", "Statistical analysis"],
+          applications: 19,
+        },
+        {
+          id: 4,
+          title: "UX Designer",
+          company: "Design Studio",
+          category: "Design",
+          salary: "$65,000 - $85,000",
+          location: "Austin, TX",
+          status: "pending_approval",
+          postedBy: "+1555666777",
+          postedAt: "2024-01-12T16:45:00Z",
+          description: "Create amazing user experiences for our products...",
+          requirements: ["Figma/Sketch", "User research", "Prototyping"],
+          applications: 7,
+        },
+        {
+          id: 5,
+          title: "Sales Representative",
+          company: "SalesPro LLC",
+          category: "Sales",
+          salary: "$45,000 - $65,000 + Commission",
+          location: "Chicago, IL",
+          status: "rejected",
+          postedBy: "+1999888777",
+          postedAt: "2024-01-11T11:30:00Z",
+          description: "Drive sales and build client relationships...",
+          requirements: [
+            "Sales experience",
+            "CRM systems",
+            "Communication skills",
+          ],
+          applications: 3,
+        },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -123,7 +123,11 @@ export default function JobManagement() {
       if (action === "approve") {
         await jobsApi.approveJob(jobId);
       } else if (action === "reject") {
-        await jobsApi.rejectJob(jobId, "", "Job did not meet posting guidelines");
+        await jobsApi.rejectJob(
+          jobId,
+          "",
+          "Job did not meet posting guidelines"
+        );
       }
 
       // Update job status locally
@@ -142,7 +146,7 @@ export default function JobManagement() {
     } catch (error) {
       console.error("Error updating job:", error);
       setError(`Failed to ${action} job`);
-      
+
       // Still update locally for development purposes
       setJobs(
         jobs.map((job) =>
@@ -164,7 +168,8 @@ export default function JobManagement() {
   const filteredJobs = jobs.filter((job) => {
     if (filter === "all") return true;
     if (filter === "pending") return job.status === "pending_approval";
-    if (filter === "approved") return job.status === "approved" || job.status === "live";
+    if (filter === "approved")
+      return job.status === "approved" || job.status === "live";
     if (filter === "rejected") return job.status === "rejected";
     return true;
   });
@@ -215,10 +220,32 @@ export default function JobManagement() {
     <div>
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Job Management</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Review and manage job postings from employers
-        </p>
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Job Management</h1>
+            <p className="mt-1 text-sm text-gray-600">
+              Review and manage job postings from employers
+            </p>
+          </div>
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  <span className="text-red-400">⚠️</span>
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm text-red-800">{error}</p>
+                  <button
+                    onClick={fetchJobs}
+                    className="mt-2 text-sm text-red-600 hover:text-red-500 underline"
+                  >
+                    Reload jobs
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Filters */}
@@ -234,7 +261,9 @@ export default function JobManagement() {
             {
               key: "approved",
               label: "Approved",
-              count: jobs.filter((j) => j.status === "approved").length,
+              count: jobs.filter(
+                (j) => j.status === "approved" || j.status === "live"
+              ).length,
             },
             {
               key: "rejected",
@@ -297,16 +326,26 @@ export default function JobManagement() {
                   {job.status === "pending_approval" && (
                     <>
                       <button
-                        onClick={() => handleJobAction(job.id, "approve")}
-                        className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm font-medium"
+                        onClick={() =>
+                          handleJobAction(job.id || job._id, "approve")
+                        }
+                        disabled={actionLoading === (job.id || job._id)}
+                        className="bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white px-3 py-1 rounded text-sm font-medium"
                       >
-                        Approve
+                        {actionLoading === (job.id || job._id)
+                          ? "..."
+                          : "Approve"}
                       </button>
                       <button
-                        onClick={() => handleJobAction(job.id, "reject")}
-                        className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm font-medium"
+                        onClick={() =>
+                          handleJobAction(job.id || job._id, "reject")
+                        }
+                        disabled={actionLoading === (job.id || job._id)}
+                        className="bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white px-3 py-1 rounded text-sm font-medium"
                       >
-                        Reject
+                        {actionLoading === (job.id || job._id)
+                          ? "..."
+                          : "Reject"}
                       </button>
                     </>
                   )}
@@ -378,19 +417,35 @@ export default function JobManagement() {
                     <div className="space-x-2">
                       <button
                         onClick={() =>
-                          handleJobAction(selectedJob.id, "approve")
+                          handleJobAction(
+                            selectedJob.id || selectedJob._id,
+                            "approve"
+                          )
                         }
-                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-medium"
+                        disabled={
+                          actionLoading === (selectedJob.id || selectedJob._id)
+                        }
+                        className="bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white px-4 py-2 rounded text-sm font-medium"
                       >
-                        Approve Job
+                        {actionLoading === (selectedJob.id || selectedJob._id)
+                          ? "Approving..."
+                          : "Approve Job"}
                       </button>
                       <button
                         onClick={() =>
-                          handleJobAction(selectedJob.id, "reject")
+                          handleJobAction(
+                            selectedJob.id || selectedJob._id,
+                            "reject"
+                          )
                         }
-                        className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded text-sm font-medium"
+                        disabled={
+                          actionLoading === (selectedJob.id || selectedJob._id)
+                        }
+                        className="bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white px-4 py-2 rounded text-sm font-medium"
                       >
-                        Reject Job
+                        {actionLoading === (selectedJob.id || selectedJob._id)
+                          ? "Rejecting..."
+                          : "Reject Job"}
                       </button>
                     </div>
                   )}

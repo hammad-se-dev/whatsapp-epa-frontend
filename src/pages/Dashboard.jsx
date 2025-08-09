@@ -34,7 +34,9 @@ export default function Dashboard() {
         totalApplications: dashboardStats.applications?.total || 0,
         activeJobs: dashboardStats.jobs?.live || 0,
         pendingApprovals: dashboardStats.jobs?.pending || 0,
-        todayRevenue: dashboardStats.recent?.applications * 5 + dashboardStats.recent?.jobs * 20 || 0,
+        todayRevenue:
+          dashboardStats.recent?.applications * 5 +
+            dashboardStats.recent?.jobs * 20 || 0,
         todayApplications: dashboardStats.recent?.applications || 0,
       });
 
@@ -42,7 +44,7 @@ export default function Dashboard() {
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
       setError("Failed to load dashboard data");
-      
+
       // Use fallback mock data on error
       setStats({
         totalRevenue: 2450,
@@ -203,7 +205,9 @@ export default function Dashboard() {
       <div className="mb-8">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+            <h1 className="text-2xl font-bold text-gray-900">
+              Dashboard Overview
+            </h1>
             <p className="mt-1 text-sm text-gray-600">
               Monitor your WhatsApp job portal performance and activity
             </p>

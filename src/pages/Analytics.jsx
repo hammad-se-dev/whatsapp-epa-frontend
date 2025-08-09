@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { analyticsApi } from "../services/api";
 
 export default function Analytics() {
   const [analytics, setAnalytics] = useState({
@@ -33,6 +34,7 @@ export default function Analytics() {
   });
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState("week"); // week, month, year
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     fetchAnalytics();
@@ -40,86 +42,142 @@ export default function Analytics() {
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch(`/api/admin/analytics?range=${timeRange}`);
-      if (response.ok) {
-        const data = await response.json();
-        setAnalytics(data);
-      } else {
-        // Mock data for development
-        setAnalytics({
-          revenue: {
-            daily: [
-              { date: "2024-01-09", amount: 45 },
-              { date: "2024-01-10", amount: 65 },
-              { date: "2024-01-11", amount: 25 },
-              { date: "2024-01-12", amount: 85 },
-              { date: "2024-01-13", amount: 125 },
-              { date: "2024-01-14", amount: 95 },
-              { date: "2024-01-15", amount: 155 },
-            ],
-            total: 2450,
+      setLoading(true);
+      setError(null);
+      const data = await analyticsApi.getDashboardStats();
+
+      // Transform the data to match our component structure
+      setAnalytics({
+        revenue: {
+          daily: generateMockDailyData(), // You'd need to implement this endpoint
+          total: data.revenue?.total || 0,
+        },
+        users: {
+          daily: generateMockDailyData(), // You'd need to implement this endpoint
+          total: data.users?.total || 0,
+          byRole: {
+            employees: data.users?.employees || 0,
+            employers: data.users?.employers || 0,
           },
-          users: {
-            daily: [
-              { date: "2024-01-09", count: 3 },
-              { date: "2024-01-10", count: 5 },
-              { date: "2024-01-11", count: 2 },
-              { date: "2024-01-12", count: 7 },
-              { date: "2024-01-13", count: 4 },
-              { date: "2024-01-14", count: 6 },
-              { date: "2024-01-15", count: 8 },
-            ],
-            total: 147,
-            byRole: {
-              employees: 89,
-              employers: 58,
-            },
+        },
+        jobs: {
+          daily: generateMockDailyData(), // You'd need to implement this endpoint
+          total: data.jobs?.total || 0,
+          byCategory:
+            data.jobs?.byCategory?.reduce((acc, item) => {
+              acc[item._id] = item.count;
+              return acc;
+            }, {}) || {},
+          byStatus: {
+            pending: data.jobs?.pending || 0,
+            approved: data.jobs?.live || 0,
+            rejected: data.jobs?.rejected || 0,
           },
-          jobs: {
-            daily: [
-              { date: "2024-01-09", count: 1 },
-              { date: "2024-01-10", count: 2 },
-              { date: "2024-01-11", count: 0 },
-              { date: "2024-01-12", count: 3 },
-              { date: "2024-01-13", count: 1 },
-              { date: "2024-01-14", count: 2 },
-              { date: "2024-01-15", count: 1 },
-            ],
-            total: 23,
-            byCategory: {
-              Technology: 8,
-              Healthcare: 3,
-              Finance: 4,
-              Marketing: 5,
-              Sales: 2,
-              Other: 1,
-            },
-            byStatus: {
-              pending: 5,
-              approved: 16,
-              rejected: 2,
-            },
-          },
-          applications: {
-            daily: [
-              { date: "2024-01-09", count: 8 },
-              { date: "2024-01-10", count: 12 },
-              { date: "2024-01-11", count: 5 },
-              { date: "2024-01-12", count: 15 },
-              { date: "2024-01-13", count: 9 },
-              { date: "2024-01-14", count: 18 },
-              { date: "2024-01-15", count: 22 },
-            ],
-            total: 312,
-            successRate: 78.5,
-          },
-        });
-      }
+        },
+        applications: {
+          daily: generateMockDailyData(), // You'd need to implement this endpoint
+          total: data.applications?.total || 0,
+          successRate:
+            data.applications?.total > 0
+              ? ((data.applications?.paid || 0) / data.applications?.total) *
+                100
+              : 0,
+        },
+      });
     } catch (error) {
       console.error("Error fetching analytics:", error);
+      setError("Failed to load analytics data");
+
+      // Mock data fallback for development
+      setAnalytics({
+        revenue: {
+          daily: [
+            { date: "2024-01-09", amount: 45 },
+            { date: "2024-01-10", amount: 65 },
+            { date: "2024-01-11", amount: 25 },
+            { date: "2024-01-12", amount: 85 },
+            { date: "2024-01-13", amount: 125 },
+            { date: "2024-01-14", amount: 95 },
+            { date: "2024-01-15", amount: 155 },
+          ],
+          total: 2450,
+        },
+        users: {
+          daily: [
+            { date: "2024-01-09", count: 3 },
+            { date: "2024-01-10", count: 5 },
+            { date: "2024-01-11", count: 2 },
+            { date: "2024-01-12", count: 7 },
+            { date: "2024-01-13", count: 4 },
+            { date: "2024-01-14", count: 6 },
+            { date: "2024-01-15", count: 8 },
+          ],
+          total: 147,
+          byRole: {
+            employees: 89,
+            employers: 58,
+          },
+        },
+        jobs: {
+          daily: [
+            { date: "2024-01-09", count: 1 },
+            { date: "2024-01-10", count: 2 },
+            { date: "2024-01-11", count: 0 },
+            { date: "2024-01-12", count: 3 },
+            { date: "2024-01-13", count: 1 },
+            { date: "2024-01-14", count: 2 },
+            { date: "2024-01-15", count: 1 },
+          ],
+          total: 23,
+          byCategory: {
+            Technology: 8,
+            Healthcare: 3,
+            Finance: 4,
+            Marketing: 5,
+            Sales: 2,
+            Other: 1,
+          },
+          byStatus: {
+            pending: 5,
+            approved: 16,
+            rejected: 2,
+          },
+        },
+        applications: {
+          daily: [
+            { date: "2024-01-09", count: 8 },
+            { date: "2024-01-10", count: 12 },
+            { date: "2024-01-11", count: 5 },
+            { date: "2024-01-12", count: 15 },
+            { date: "2024-01-13", count: 9 },
+            { date: "2024-01-14", count: 18 },
+            { date: "2024-01-15", count: 22 },
+          ],
+          total: 312,
+          successRate: 78.5,
+        },
+      });
     } finally {
       setLoading(false);
     }
+  };
+
+  // Helper function to generate mock daily data
+  const generateMockDailyData = () => {
+    const days = 7; // Last 7 days
+    const data = [];
+    const today = new Date();
+
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      data.push({
+        date: date.toISOString().split("T")[0],
+        amount: Math.floor(Math.random() * 100) + 20,
+        count: Math.floor(Math.random() * 20) + 2,
+      });
+    }
+    return data;
   };
 
   const SimpleChart = ({ data, title, color = "blue", type = "line" }) => {
@@ -257,15 +315,35 @@ export default function Analytics() {
               Comprehensive insights into your WhatsApp job portal performance
             </p>
           </div>
-          <select
-            value={timeRange}
-            onChange={(e) => setTimeRange(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-          >
-            <option value="week">Last 7 Days</option>
-            <option value="month">Last 30 Days</option>
-            <option value="year">Last Year</option>
-          </select>
+          <div className="flex items-center space-x-4">
+            {error && (
+              <div className="bg-red-50 border border-red-200 rounded-md p-3">
+                <div className="flex">
+                  <div className="flex-shrink-0">
+                    <span className="text-red-400">⚠️</span>
+                  </div>
+                  <div className="ml-2">
+                    <p className="text-sm text-red-800">{error}</p>
+                    <button
+                      onClick={fetchAnalytics}
+                      className="mt-1 text-xs text-red-600 hover:text-red-500 underline"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            <select
+              value={timeRange}
+              onChange={(e) => setTimeRange(e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+            >
+              <option value="week">Last 7 Days</option>
+              <option value="month">Last 30 Days</option>
+              <option value="year">Last Year</option>
+            </select>
+          </div>
         </div>
       </div>
 
