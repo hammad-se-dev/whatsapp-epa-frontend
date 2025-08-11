@@ -198,6 +198,30 @@ export default function JobManagement() {
     );
   };
 
+  const getPaymentStatusBadge = (paymentStatus) => {
+    const styles = {
+      pending: "bg-yellow-100 text-yellow-800",
+      completed: "bg-green-100 text-green-800",
+      failed: "bg-red-100 text-red-800",
+    };
+
+    const labels = {
+      pending: "Payment Pending",
+      completed: "Paid",
+      failed: "Payment Failed",
+    };
+
+    return (
+      <span
+        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+          styles[paymentStatus] || styles.pending
+        }`}
+      >
+        {labels[paymentStatus] || labels.pending}
+      </span>
+    );
+  };
+
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
@@ -311,6 +335,9 @@ export default function JobManagement() {
                       <span>By: {job.postedBy}</span>
                       <span>{job.applications} applications</span>
                     </div>
+                    <div className="flex items-center space-x-2 mt-2">
+                      {getPaymentStatusBadge(job.paymentStatus)}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -407,6 +434,10 @@ export default function JobManagement() {
                   <div>
                     <p className="text-sm text-gray-500">
                       Status: {getStatusBadge(selectedJob.status)}
+                    </p>
+                    <p className="text-sm text-gray-500">
+                      Payment:{" "}
+                      {getPaymentStatusBadge(selectedJob.paymentStatus)}
                     </p>
                     <p className="text-sm text-gray-500">
                       Applications: {selectedJob.applications}

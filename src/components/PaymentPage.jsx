@@ -114,6 +114,43 @@ export default function PaymentPage() {
       } else {
         console.log("Payment successful:", paymentIntent);
 
+        // Update payment status in backend
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const type = params.get("type");
+          const amount = params.get("amount");
+
+          // Extract payment intent ID from client secret
+          // Client secret format: pi_xxx_secret_xxx
+          const paymentIntentId = clientSecret.split("_secret_")[0];
+          console.log("🔍 Client Secret:", clientSecret);
+          console.log("🔍 Extracted Payment Intent ID:", paymentIntentId);
+
+          const response = await fetch(
+            `/api/stripe/direct-pay?pi=${paymentIntentId}&type=${type}&amount=${amount}`,
+            {
+              method: "GET",
+            }
+          );
+
+          const result = await response.json();
+          console.log("Backend update result:", result);
+
+          if (!result.success) {
+            console.error("Failed to update payment status:", result.error);
+            setError(
+              "Payment processed but status update failed. Please contact support."
+            );
+            return;
+          }
+        } catch (backendError) {
+          console.error("Backend update error:", backendError);
+          setError(
+            "Payment processed but status update failed. Please contact support."
+          );
+          return;
+        }
+
         const params = new URLSearchParams(window.location.search);
         const type = params.get("type");
         const amount = params.get("amount");
@@ -147,6 +184,8 @@ export default function PaymentPage() {
   const params = new URLSearchParams(window.location.search);
   const amount = params.get("amount");
   const type = params.get("type");
+  const jobTitle = params.get("title");
+  const companyName = params.get("company");
   const paymentAmount =
     type === "job_posting" || amount === "2000" ? "$20.00" : "$5.00";
   const paymentDescription =
@@ -162,6 +201,12 @@ export default function PaymentPage() {
         <p style={styles.subtitle}>Secure payment powered by Stripe</p>
 
         <div style={styles.detailsBox}>
+          {jobTitle && companyName && (
+            <div style={styles.jobInfo}>
+              <div style={styles.jobTitle}>{jobTitle}</div>
+              <div style={styles.companyName}>{companyName}</div>
+            </div>
+          )}
           <div style={styles.amount}>{paymentAmount}</div>
           <div style={styles.description}>{paymentDescription}</div>
 
@@ -185,6 +230,10 @@ export default function PaymentPage() {
               Type: {type}
               <br />
               Amount: {amount}
+              <br />
+              Job Title: {jobTitle || "Not provided"}
+              <br />
+              Company: {companyName || "Not provided"}
             </div>
           )}
         </div>
@@ -255,6 +304,22 @@ const styles = {
     borderRadius: 12,
     padding: 24,
     marginBottom: 32,
+  },
+  jobInfo: {
+    marginBottom: 16,
+    paddingBottom: 16,
+    borderBottom: "1px solid #e9ecef",
+  },
+  jobTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#333",
+    marginBottom: 4,
+  },
+  companyName: {
+    fontSize: 14,
+    color: "#666",
+    fontStyle: "italic",
   },
   amount: { fontSize: 32, fontWeight: "bold", color: "#333", marginBottom: 8 },
   description: { color: "#666", fontSize: 14 },
